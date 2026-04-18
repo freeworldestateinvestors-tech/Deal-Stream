@@ -1,0 +1,648 @@
+
+import { useState, useMemo } from 'react';
+import { Home, Ruler, Target, TrendingUp, Landmark, ChevronDown, ChevronUp, AlertTriangle, CheckCircle2, Info, ExternalLink } from 'lucide-react';
+
+const fmt = (n) => {
+  if (!isFinite(n) || isNaN(n)) return '$0';
+  return '$' + Math.round(n).toLocaleString();
+};
+
+const fmtNum = (n) => {
+  if (!isFinite(n) || isNaN(n)) return '0';
+  return Math.round(n).toLocaleString();
+};
+
+function Card({ children, className = '' }) {
+  return (
+    <div className={`bg-slate-900/60 backdrop-blur border border-slate-800 rounded-2xl p-4 ${className}`}>
+      {children}
+    </div>
+  );
+}
+
+function Label({ children }) {
+  return <div className="text-xs uppercase tracking-wider text-slate-400 font-bold mb-2">{children}</div>;
+}
+
+function Hint({ children }) {
+  return <div className="text-xs text-slate-500 mt-2 flex items-start gap-1.5"><Info className="w-3 h-3 mt-0.5 shrink-0" />{children}</div>;
+}
+
+function NumberInput({ value, onChange, placeholder, prefix, suffix }) {
+  return (
+    <div className="relative">
+      {prefix && <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-lg font-semibold pointer-events-none">{prefix}</span>}
+      <input
+        type="number"
+        step="any"
+        inputMode="decimal"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        className={`w-full bg-slate-800/80 border border-slate-700 rounded-xl py-3 text-lg font-bold text-white placeholder-slate-600 focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20 focus:bg-slate-800 transition-all ${prefix ? 'pl-8' : 'pl-4'} ${suffix ? 'pr-20' : 'pr-4'}`}
+      />
+      {suffix && <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 text-sm font-semibold pointer-events-none">{suffix}</span>}
+    </div>
+  );
+}
+
+function PillGroup({ options, value, onChange, accent = 'violet' }) {
+  const accentMap = {
+    violet: 'bg-violet-500 shadow-violet-500/30',
+    amber: 'bg-amber-500 shadow-amber-500/30',
+    emerald: 'bg-emerald-500 shadow-emerald-500/30'
+  };
+  return (
+    <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${options.length}, 1fr)` }}>
+      {options.map((opt) => (
+        <button
+          key={opt.value}
+          onClick={() => onChange(opt.value)}
+          className={`py-2.5 rounded-xl text-sm font-bold transition-all ${
+            value === opt.value
+              ? `${accentMap[accent]} text-white shadow-lg`
+              : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+          }`}
+        >
+          {opt.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function CompsTab() {
+  const [address, setAddress] = useState('');
+  const [sqft, setSqft] = useState('');
+  const s = parseFloat(sqft) || 0;
+  const min = Math.round(s * 0.8);
+  const max = Math.round(s * 1.2);
+  const swing = Math.round(s * 0.2);
+  const encoded = encodeURIComponent(address.trim());
+  const hasAddress = address.trim().length > 5;
+
+  const lookupLinks = [
+    { label: 'Zillow', url: `https://www.zillow.com/homes/${encoded}` },
+    { label: 'Redfin', url: `https://www.google.com/search?q=redfin+${encoded}` },
+    { label: 'County Records', url: `https://www.google.com/search?q=${encoded}+property+records+assessor` },
+    { label: 'Street View', url: `https://www.google.com/maps/place/${encoded}` }
+  ];
+
+  return (
+    <div className="space-y-4">
+      <Card>
+        <Label>Subject Property Address</Label>
+        <input
+          type="text"
+          value={address}
+          onChange={(e) => setAddress(e.target.value)}
+          placeholder="123 Main St, Petersburg, VA"
+          className="w-full bg-slate-800/80 border border-slate-700 rounded-xl py-3 px-4 text-base font-semibold text-white placeholder-slate-600 focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20 focus:bg-slate-800 transition-all"
+        />
+        {hasAddress && (
+          <div className="mt-3">
+            <div className="text-[10px] uppercase tracking-wider text-slate-500 font-bold mb-2">Pull public records</div>
+            <div className="grid grid-cols-2 gap-2">
+              {lookupLinks.map((link) => (
+                <a
+                  key={link.label}
+                  href={link.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-center gap-1.5 py-2.5 px-3 bg-slate-800 hover:bg-slate-700 active:bg-slate-600 rounded-xl text-xs font-bold text-white border border-slate-700 hover:border-cyan-500/50 transition-all"
+                >
+                  <ExternalLink className="w-3 h-3" />{link.label}
+                </a>
+              ))}
+            </div>
+            <div className="text-[11px] text-slate-500 mt-2.5 leading-relaxed">Grab the sqft, bed/bath, year built, and tax assessed value — then enter the sqft below.</div>
+          </div>
+        )}
+      </Card>
+
+      <Card>
+        <Label>Subject Property Square Footage</Label>
+        <NumberInput value={sqft} onChange={setSqft} placeholder="1575" suffix="sq ft" />
+      </Card>
+
+      <div className="relative overflow-hidden bg-gradient-to-br from-blue-500/20 via-cyan-500/10 to-transparent border border-blue-500/40 rounded-2xl p-5 shadow-lg shadow-blue-500/10">
+        <div className="absolute -top-20 -right-20 w-40 h-40 bg-cyan-500/20 rounded-full blur-3xl" />
+        <div className="relative">
+          <div className="text-xs uppercase tracking-wider text-blue-300 font-bold mb-3">20% Rule Range</div>
+          <div className="flex items-center justify-between gap-2">
+            <div className="text-center flex-1">
+              <div className="text-xs text-slate-400 mb-1">Min</div>
+              <div className="text-2xl sm:text-3xl font-black text-white">{fmtNum(min)}</div>
+              <div className="text-xs text-slate-500 mt-0.5">sq ft</div>
+            </div>
+            <div className="w-px h-16 bg-slate-700" />
+            <div className="text-center flex-1">
+              <div className="text-xs text-cyan-300 font-semibold mb-1">SUBJECT</div>
+              <div className="text-3xl sm:text-4xl font-black bg-gradient-to-r from-cyan-300 to-blue-400 bg-clip-text text-transparent">{fmtNum(s)}</div>
+              <div className="text-xs text-slate-500 mt-0.5">± {fmtNum(swing)}</div>
+            </div>
+            <div className="w-px h-16 bg-slate-700" />
+            <div className="text-center flex-1">
+              <div className="text-xs text-slate-400 mb-1">Max</div>
+              <div className="text-2xl sm:text-3xl font-black text-white">{fmtNum(max)}</div>
+              <div className="text-xs text-slate-500 mt-0.5">sq ft</div>
+            </div>
+          </div>
+          <p className="text-xs text-slate-300 mt-4 leading-relaxed">Use this range when pulling comps in PropStream/MLS. Same range appraisers use.</p>
+        </div>
+      </div>
+
+      <Card>
+        <Label>Distance Ladder</Label>
+        <div className="space-y-2">
+          {[
+            { dist: '0.25', label: 'Start here — tight on the property', tone: 'emerald', tag: 'START' },
+            { dist: '0.50', label: 'Widen if 0–1 comps at quarter mile', tone: 'blue', tag: null },
+            { dist: '0.75', label: 'Still short on comps', tone: 'blue', tag: null },
+            { dist: '1.00', label: 'Max reach — be careful widening further', tone: 'amber', tag: 'MAX' }
+          ].map((d, i) => (
+            <div key={i} className="flex items-center gap-3 p-3 bg-slate-800/50 rounded-xl border border-slate-800">
+              <div className={`w-14 h-14 rounded-xl flex flex-col items-center justify-center shrink-0 ${
+                d.tone === 'emerald' ? 'bg-emerald-500/20 border border-emerald-500/40' :
+                d.tone === 'amber' ? 'bg-amber-500/20 border border-amber-500/40' :
+                'bg-slate-700/50 border border-slate-700'
+              }`}>
+                <div className={`text-sm font-black ${
+                  d.tone === 'emerald' ? 'text-emerald-300' :
+                  d.tone === 'amber' ? 'text-amber-300' : 'text-slate-300'
+                }`}>{d.dist}</div>
+                <div className="text-[9px] text-slate-400 font-semibold">MILE</div>
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-sm font-bold text-white">{d.dist} mile</span>
+                  {d.tag && (
+                    <span className={`text-[9px] px-1.5 py-0.5 rounded font-black ${
+                      d.tone === 'emerald' ? 'bg-emerald-500/30 text-emerald-200' : 'bg-amber-500/30 text-amber-200'
+                    }`}>{d.tag}</span>
+                  )}
+                </div>
+                <div className="text-xs text-slate-400 mt-0.5">{d.label}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </Card>
+
+      <Card>
+        <Label>Rules</Label>
+        <div className="space-y-2.5 text-sm text-slate-300">
+          {[
+            '6-month sale window preferred, 1 year max',
+            'Match bed/bath — or +1 bedroom if sqft allows',
+            'Similar year built — skip new builds if subject is old',
+            'Check Street View — same neighborhood feel',
+            'Separate "as-is" comps from "renovated" comps',
+            "Don't widen distance just to make the number work"
+          ].map((rule, i) => (
+            <div key={i} className="flex items-start gap-2.5">
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 mt-0.5 shrink-0" />
+              <span>{rule}</span>
+            </div>
+          ))}
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+function WholesaleTab() {
+  const [comp, setComp] = useState('');
+  const [profit, setProfit] = useState('');
+  const [mortgage, setMortgage] = useState('');
+  const [showFormula, setShowFormula] = useState(false);
+
+  const c = parseFloat(comp) || 0;
+  const p = parseFloat(profit) || 0;
+  const m = parseFloat(mortgage) || 0;
+  const maxOffer = Math.max(0, c - p);
+  const mortgageWarning = m > 0 && maxOffer < m;
+  const sellerNets = maxOffer - m;
+
+  return (
+    <div className="space-y-4">
+      <Card>
+        <Label>As-Is Comp Value</Label>
+        <NumberInput value={comp} onChange={setComp} placeholder="145000" prefix="$" />
+        <Hint>What similar properties sold for in similar condition</Hint>
+      </Card>
+
+      <Card>
+        <Label>Your Target Profit</Label>
+        <NumberInput value={profit} onChange={setProfit} placeholder="15000" prefix="$" />
+        <Hint>What you want to make on the assignment</Hint>
+      </Card>
+
+      <Card>
+        <Label>Seller's Mortgage Balance <span className="text-slate-500 font-normal normal-case">(optional)</span></Label>
+        <NumberInput value={mortgage} onChange={setMortgage} placeholder="125000" prefix="$" />
+        <Hint>From PropStream — reveals their real bottom line</Hint>
+      </Card>
+
+      <div className="relative overflow-hidden bg-gradient-to-br from-emerald-500/25 via-teal-500/15 to-transparent border border-emerald-500/50 rounded-2xl p-6 shadow-xl shadow-emerald-500/20">
+        <div className="absolute -top-20 -right-20 w-52 h-52 bg-emerald-400/30 rounded-full blur-3xl" />
+        <div className="relative">
+          <div className="flex items-center gap-2 mb-2">
+            <Target className="w-4 h-4 text-emerald-300" />
+            <div className="text-xs uppercase tracking-wider text-emerald-300 font-bold">Max Offer to Seller</div>
+          </div>
+          <div className="text-5xl sm:text-6xl font-black bg-gradient-to-r from-emerald-300 via-teal-300 to-cyan-300 bg-clip-text text-transparent leading-none">
+            {fmt(maxOffer)}
+          </div>
+          <div className="text-sm text-slate-300 mt-3 font-medium">
+            Comp {fmt(c)} − Profit {fmt(p)}
+          </div>
+
+          {m > 0 && (
+            <div className={`mt-4 p-3 rounded-xl flex items-start gap-2.5 ${
+              mortgageWarning
+                ? 'bg-red-500/20 border border-red-500/50'
+                : 'bg-emerald-500/15 border border-emerald-500/40'
+            }`}>
+              {mortgageWarning ? (
+                <>
+                  <AlertTriangle className="w-5 h-5 text-red-400 mt-0.5 shrink-0" />
+                  <div>
+                    <div className="font-bold text-red-300 text-sm">Offer is below mortgage</div>
+                    <div className="text-xs text-slate-300 mt-1">Short by {fmt(m - maxOffer)}. Seller likely can't close — renegotiate comp or profit.</div>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 className="w-5 h-5 text-emerald-400 mt-0.5 shrink-0" />
+                  <div>
+                    <div className="font-bold text-emerald-300 text-sm">Seller walks with {fmt(sellerNets)}</div>
+                    <div className="text-xs text-slate-300 mt-1">Mortgage gets paid off and seller nets cash at closing.</div>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <Card>
+        <button onClick={() => setShowFormula(!showFormula)} className="w-full flex items-center justify-between group">
+          <span className="text-sm font-bold text-white">Why no ARV or repairs here?</span>
+          {showFormula ? <ChevronUp className="w-4 h-4 text-slate-400" /> : <ChevronDown className="w-4 h-4 text-slate-400" />}
+        </button>
+        {showFormula && (
+          <div className="mt-3 text-sm text-slate-300 space-y-2 leading-relaxed">
+            <p>Chris's philosophy: <span className="text-emerald-400 font-semibold">you're not fixing the house.</span> Your end buyer figures out their own repair costs.</p>
+            <p>Your job is to know what the property is worth <span className="text-emerald-400 font-semibold">as-is</span> and build your profit in. Buyers can walk if the repairs don't work for them — that's not your problem.</p>
+            <p className="text-xs text-slate-500 italic">Use the Investor MAO tab when a cash buyer specifically asks for an ARV-based number.</p>
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+function InvestorTab() {
+  const [arv, setArv] = useState('');
+  const [repairs, setRepairs] = useState('');
+  const [closing, setClosing] = useState('');
+  const [assignment, setAssignment] = useState('');
+  const [marketPct, setMarketPct] = useState(12);
+  const [margin, setMargin] = useState(0.65);
+  const [showFormula, setShowFormula] = useState(false);
+
+  const a = parseFloat(arv) || 0;
+  const r = parseFloat(repairs) || 0;
+  const cl = parseFloat(closing) || 0;
+  const as = parseFloat(assignment) || 0;
+
+  const marketDed = a * (marketPct / 100);
+  const afterMarket = a - marketDed;
+  const afterMargin = afterMarket * margin;
+  const mao = Math.max(0, afterMargin - r - cl - as);
+
+  return (
+    <div className="space-y-4">
+      <Card>
+        <Label>After Repair Value (ARV)</Label>
+        <NumberInput value={arv} onChange={setArv} placeholder="200000" prefix="$" />
+      </Card>
+
+      <Card>
+        <Label>Repair Cost</Label>
+        <NumberInput value={repairs} onChange={setRepairs} placeholder="25000" prefix="$" />
+      </Card>
+
+      <div className="grid grid-cols-2 gap-3">
+        <Card>
+          <Label>Closing Fees</Label>
+          <NumberInput value={closing} onChange={setClosing} placeholder="5000" prefix="$" />
+        </Card>
+        <Card>
+          <Label>Assignment Fee</Label>
+          <NumberInput value={assignment} onChange={setAssignment} placeholder="10000" prefix="$" />
+        </Card>
+      </div>
+
+      <Card>
+        <Label>Market Costs %</Label>
+        <PillGroup
+          options={[{label:'10%',value:10},{label:'12%',value:12},{label:'15%',value:15}]}
+          value={marketPct}
+          onChange={setMarketPct}
+          accent="violet"
+        />
+      </Card>
+
+      <Card>
+        <Label>Investor Margin</Label>
+        <PillGroup
+          options={[{label:'0.60',value:0.60},{label:'0.65',value:0.65},{label:'0.70',value:0.70}]}
+          value={margin}
+          onChange={setMargin}
+          accent="violet"
+        />
+      </Card>
+
+      <div className="relative overflow-hidden bg-gradient-to-br from-violet-500/25 via-purple-500/15 to-transparent border border-violet-500/50 rounded-2xl p-6 shadow-xl shadow-violet-500/20">
+        <div className="absolute -top-20 -right-20 w-52 h-52 bg-violet-400/30 rounded-full blur-3xl" />
+        <div className="relative">
+          <div className="flex items-center gap-2 mb-2">
+            <TrendingUp className="w-4 h-4 text-violet-300" />
+            <div className="text-xs uppercase tracking-wider text-violet-300 font-bold">Maximum Allowable Offer</div>
+          </div>
+          <div className="text-5xl sm:text-6xl font-black bg-gradient-to-r from-violet-300 via-purple-300 to-fuchsia-300 bg-clip-text text-transparent leading-none">
+            {fmt(mao)}
+          </div>
+          <div className="text-sm text-slate-300 mt-3 font-medium">Cash buyer / fix-and-flip offer</div>
+        </div>
+      </div>
+
+      <Card>
+        <button onClick={() => setShowFormula(!showFormula)} className="w-full flex items-center justify-between">
+          <span className="text-sm font-bold text-white">Show formula breakdown</span>
+          {showFormula ? <ChevronUp className="w-4 h-4 text-slate-400" /> : <ChevronDown className="w-4 h-4 text-slate-400" />}
+        </button>
+        {showFormula && (
+          <div className="mt-4 space-y-2">
+            <div className="flex justify-between items-center p-3 bg-slate-800/60 rounded-xl border border-slate-800">
+              <span className="text-sm text-slate-300">ARV × {marketPct}%</span>
+              <span className="font-mono text-sm text-white">{fmt(marketDed)}</span>
+            </div>
+            <div className="flex justify-between items-center p-3 bg-slate-800/60 rounded-xl border border-slate-800">
+              <span className="text-sm text-slate-300">ARV − Market Deduction</span>
+              <span className="font-mono text-sm text-white">{fmt(afterMarket)}</span>
+            </div>
+            <div className="flex justify-between items-center p-3 bg-slate-800/60 rounded-xl border border-slate-800">
+              <span className="text-sm text-slate-300">× Margin ({margin.toFixed(2)})</span>
+              <span className="font-mono text-sm text-white">{fmt(afterMargin)}</span>
+            </div>
+            <div className="flex justify-between items-center p-3 bg-violet-500/20 rounded-xl border border-violet-500/40">
+              <span className="text-sm font-bold text-violet-200">− Repairs − Closing − Assignment</span>
+              <span className="font-mono text-lg font-black text-violet-200">{fmt(mao)}</span>
+            </div>
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+function CreativeTab() {
+  const [price, setPrice] = useState('');
+  const [down, setDown] = useState('');
+  const [rate, setRate] = useState('');
+  const [term, setTerm] = useState(30);
+  const [balloon, setBalloon] = useState('');
+  const [showSchedule, setShowSchedule] = useState(false);
+
+  const p = parseFloat(price) || 0;
+  const d = parseFloat(down) || 0;
+  const r = parseFloat(rate) || 0;
+  const t = parseFloat(term) || 30;
+  const b = parseFloat(balloon) || 0;
+
+  const loan = Math.max(0, p - d);
+  const monthlyRate = r / 100 / 12;
+  const n = t * 12;
+
+  let monthlyPayment = 0;
+  if (loan > 0 && t > 0) {
+    if (monthlyRate === 0) {
+      monthlyPayment = loan / n;
+    } else {
+      monthlyPayment = loan * (monthlyRate * Math.pow(1 + monthlyRate, n)) / (Math.pow(1 + monthlyRate, n) - 1);
+    }
+  }
+
+  const totalPaid = monthlyPayment * n;
+  const totalInterest = totalPaid - loan;
+
+  let balloonBalance = 0;
+  if (b > 0 && loan > 0 && b < t) {
+    const k = b * 12;
+    if (monthlyRate === 0) {
+      balloonBalance = Math.max(0, loan - (monthlyPayment * k));
+    } else {
+      balloonBalance = loan * Math.pow(1 + monthlyRate, k) - monthlyPayment * (Math.pow(1 + monthlyRate, k) - 1) / monthlyRate;
+      balloonBalance = Math.max(0, balloonBalance);
+    }
+  }
+
+  const yearlySchedule = useMemo(() => {
+    if (loan === 0 || monthlyPayment === 0) return [];
+    const schedule = [];
+    let balance = loan;
+    for (let year = 1; year <= t; year++) {
+      let yearlyInterest = 0;
+      let yearlyPrincipal = 0;
+      for (let month = 1; month <= 12; month++) {
+        const interestPayment = balance * monthlyRate;
+        const principalPayment = monthlyPayment - interestPayment;
+        yearlyInterest += interestPayment;
+        yearlyPrincipal += principalPayment;
+        balance -= principalPayment;
+        if (balance < 0) balance = 0;
+      }
+      schedule.push({ year, interest: yearlyInterest, principal: yearlyPrincipal, balance });
+      if (balance <= 0) break;
+    }
+    return schedule;
+  }, [loan, monthlyRate, monthlyPayment, t]);
+
+  return (
+    <div className="space-y-4">
+      <Card>
+        <Label>Purchase Price</Label>
+        <NumberInput value={price} onChange={setPrice} placeholder="150000" prefix="$" />
+      </Card>
+
+      <Card>
+        <Label>Down Payment</Label>
+        <NumberInput value={down} onChange={setDown} placeholder="10000" prefix="$" />
+        {loan > 0 && <Hint>Loan amount: <span className="text-amber-300 font-bold ml-1">{fmt(loan)}</span></Hint>}
+      </Card>
+
+      <div className="grid grid-cols-2 gap-3">
+        <Card>
+          <Label>Interest Rate</Label>
+          <NumberInput value={rate} onChange={setRate} placeholder="6.5" suffix="%" />
+        </Card>
+        <Card>
+          <Label>Term (Years)</Label>
+          <PillGroup
+            options={[{label:'15y',value:15},{label:'20y',value:20},{label:'30y',value:30}]}
+            value={term}
+            onChange={setTerm}
+            accent="amber"
+          />
+        </Card>
+      </div>
+
+      <Card>
+        <Label>Balloon Year <span className="text-slate-500 font-normal normal-case">(optional)</span></Label>
+        <NumberInput value={balloon} onChange={setBalloon} placeholder="5" suffix="years" />
+        <Hint>Common in sub-to and seller finance deals</Hint>
+      </Card>
+
+      <div className="relative overflow-hidden bg-gradient-to-br from-amber-500/25 via-orange-500/15 to-transparent border border-amber-500/50 rounded-2xl p-6 shadow-xl shadow-amber-500/20">
+        <div className="absolute -top-20 -right-20 w-52 h-52 bg-amber-400/30 rounded-full blur-3xl" />
+        <div className="relative">
+          <div className="flex items-center gap-2 mb-2">
+            <Landmark className="w-4 h-4 text-amber-300" />
+            <div className="text-xs uppercase tracking-wider text-amber-300 font-bold">Monthly P&I Payment</div>
+          </div>
+          <div className="text-5xl sm:text-6xl font-black bg-gradient-to-r from-amber-300 via-orange-300 to-yellow-300 bg-clip-text text-transparent leading-none">
+            {fmt(monthlyPayment)}
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 mt-5 pt-5 border-t border-amber-500/20">
+            <div>
+              <div className="text-xs text-slate-400 font-semibold">Total Interest</div>
+              <div className="text-xl font-black text-white mt-0.5">{fmt(totalInterest)}</div>
+            </div>
+            <div>
+              <div className="text-xs text-slate-400 font-semibold">Total Paid</div>
+              <div className="text-xl font-black text-white mt-0.5">{fmt(totalPaid)}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {b > 0 && loan > 0 && b < t && (
+        <div className="relative overflow-hidden bg-gradient-to-br from-red-500/20 via-rose-500/10 to-transparent border border-red-500/40 rounded-2xl p-5">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-red-500/20 border border-red-500/40 flex items-center justify-center shrink-0">
+              <AlertTriangle className="w-5 h-5 text-red-400" />
+            </div>
+            <div className="flex-1">
+              <div className="text-xs uppercase tracking-wider text-red-300 font-bold">Balloon Due at Year {b}</div>
+              <div className="text-3xl font-black text-white mt-1">{fmt(balloonBalance)}</div>
+              <div className="text-xs text-slate-400 mt-1">Remaining principal after {b * 12} payments — must refi or pay off</div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {yearlySchedule.length > 0 && (
+        <Card>
+          <button onClick={() => setShowSchedule(!showSchedule)} className="w-full flex items-center justify-between">
+            <span className="text-sm font-bold text-white">Yearly Amortization Schedule</span>
+            {showSchedule ? <ChevronUp className="w-4 h-4 text-slate-400" /> : <ChevronDown className="w-4 h-4 text-slate-400" />}
+          </button>
+          {showSchedule && (
+            <div className="mt-4 overflow-hidden rounded-xl border border-slate-800">
+              <div className="grid grid-cols-4 gap-1 bg-slate-800 p-2.5 text-[10px] font-black uppercase tracking-wider text-slate-300">
+                <div>Year</div>
+                <div className="text-right">Principal</div>
+                <div className="text-right">Interest</div>
+                <div className="text-right">Balance</div>
+              </div>
+              <div className="max-h-72 overflow-y-auto">
+                {yearlySchedule.map((y) => (
+                  <div key={y.year} className={`grid grid-cols-4 gap-1 p-2.5 text-xs border-t border-slate-800 ${y.year === parseInt(b) ? 'bg-amber-500/10' : ''}`}>
+                    <div className="font-bold text-white">{y.year}{y.year === parseInt(b) && <span className="ml-1 text-[9px] text-amber-300">•BALLOON</span>}</div>
+                    <div className="text-right font-semibold text-emerald-400 font-mono">{fmt(y.principal)}</div>
+                    <div className="text-right font-semibold text-amber-400 font-mono">{fmt(y.interest)}</div>
+                    <div className="text-right font-semibold text-slate-300 font-mono">{fmt(y.balance)}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </Card>
+      )}
+    </div>
+  );
+}
+
+export default function DealAnalyzer() {
+  const [tab, setTab] = useState('comps');
+
+  const tabs = [
+    { id: 'comps', label: 'Comps', icon: Ruler },
+    { id: 'wholesale', label: 'Cash', icon: Target },
+    { id: 'investor', label: 'Investor', icon: TrendingUp },
+    { id: 'creative', label: 'Creative', icon: Landmark }
+  ];
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 text-white">
+      <div className="max-w-2xl mx-auto p-4 sm:p-6">
+        <div className="mb-6 text-center">
+          <div className="inline-flex items-center gap-2.5 mb-2">
+            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-400 via-cyan-400 to-blue-500 flex items-center justify-center shadow-lg shadow-cyan-500/30">
+              <Home className="w-5 h-5 text-white" strokeWidth={2.5} />
+            </div>
+            <div>
+              <h1 className="text-3xl font-black bg-gradient-to-r from-emerald-300 via-cyan-300 to-blue-400 bg-clip-text text-transparent leading-none">
+                Deal Stream
+              </h1>
+              <div className="text-[10px] uppercase tracking-widest text-slate-500 font-bold mt-0.5">Real Estate Analyzer</div>
+            </div>
+          </div>
+          <p className="text-slate-400 text-xs mt-2">60-second deal analyzer · Mr. Jackson framework</p>
+        </div>
+
+        <div className="grid grid-cols-4 gap-2 mb-6 sticky top-2 z-10">
+          {tabs.map((t) => {
+            const Icon = t.icon;
+            const active = tab === t.id;
+            const colorMap = {
+              comps: 'from-blue-500 to-cyan-500 shadow-cyan-500/30',
+              wholesale: 'from-emerald-500 to-teal-500 shadow-emerald-500/30',
+              investor: 'from-violet-500 to-purple-500 shadow-violet-500/30',
+              creative: 'from-amber-500 to-orange-500 shadow-amber-500/30'
+            };
+            return (
+              <button
+                key={t.id}
+                onClick={() => setTab(t.id)}
+                className={`relative flex flex-col items-center gap-1 py-3 px-2 rounded-2xl transition-all ${
+                  active
+                    ? `bg-gradient-to-br ${colorMap[t.id]} shadow-lg`
+                    : 'bg-slate-900/80 backdrop-blur hover:bg-slate-800 border border-slate-800'
+                }`}
+              >
+                <Icon className="w-4 h-4" strokeWidth={2.5} />
+                <span className="text-[11px] font-black">{t.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div>
+          {tab === 'comps' && <CompsTab />}
+          {tab === 'wholesale' && <WholesaleTab />}
+          {tab === 'investor' && <InvestorTab />}
+          {tab === 'creative' && <CreativeTab />}
+        </div>
+
+        <div className="mt-8 text-center text-xs text-slate-600">
+          Data & numbers are everything in real estate.
+        </div>
+      </div>
+    </div>
+  );
+}
